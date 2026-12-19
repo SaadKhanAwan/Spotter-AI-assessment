@@ -1,0 +1,75 @@
+import type { RouteData } from '../types'
+import { RISK_COLORS, RISK_ORDER, formatHours } from '../risk'
+
+interface Props {
+  routes: RouteData[]
+}
+
+export default function RouteCards({ routes }: Props) {
+  return (
+    <div className="cards">
+      {routes.map((route) => (
+        <div
+          key={route.id}
+          className={`card${route.recommended ? ' recommended' : ''}`}
+        >
+          <div className="card-header">
+            <h3>Route {route.id + 1}</h3>
+            {route.recommended && (
+              <span className="badge">✓ Recommended</span>
+            )}
+          </div>
+
+          <div className="card-meta">
+            <div>
+              <span className="meta-label">Distance</span>
+              <span className="meta-value">{route.distance_miles} mi</span>
+            </div>
+            <div>
+              <span className="meta-label">Time</span>
+              <span className="meta-value">
+                {formatHours(route.duration_seconds)}
+              </span>
+            </div>
+            <div>
+              <span className="meta-label">Avg risk</span>
+              <span className="meta-value">{route.avg_risk.toFixed(2)}</span>
+            </div>
+          </div>
+
+          <div className="risk-bar">
+            {RISK_ORDER.map((level) => {
+              const miles = route.risk_summary[level] ?? 0
+              const total = route.risk_summary.total || 1
+              const pct = (miles / total) * 100
+              if (pct <= 0) return null
+              return (
+                <span
+                  key={level}
+                  style={{
+                    width: `${pct}%`,
+                    background: RISK_COLORS[level],
+                  }}
+                  title={`${level}: ${Math.round(miles)} mi`}
+                />
+              )
+            })}
+          </div>
+
+          <div className="risk-legend">
+            {RISK_ORDER.map((level) => (
+              <span key={level}>
+                <i style={{ background: RISK_COLORS[level] }} />
+                {level}: {Math.round(route.risk_summary[level] ?? 0)} mi
+              </span>
+            ))}
+          </div>
+
+          {route.recommended && route.recommendation_reason && (
+            <p className="reason">{route.recommendation_reason}</p>
+          )}
+        </div>
+      ))}
+    </div>
+  )
+}
