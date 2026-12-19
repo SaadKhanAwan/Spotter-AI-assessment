@@ -22,7 +22,10 @@ def _parse_departure(value):
         text = str(value or "")
     if not text:
         raise ValueError("departure is required")
-    parsed = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    try:
+        parsed = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        raise ValueError("departure must be a valid ISO-8601 datetime")
     if parsed.tzinfo is None:
         parsed = parsed.replace(tzinfo=timezone.utc)
     return parsed.astimezone(timezone.utc)

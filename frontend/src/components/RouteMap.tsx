@@ -9,7 +9,7 @@ import {
 } from 'react-leaflet'
 import L from 'leaflet'
 import type { RouteData } from '../types'
-import { RISK_COLORS, RISK_ORDER, segmentColor, formatEta } from '../risk'
+import { RISK_COLORS, segmentColor, formatEta } from '../risk'
 
 function toLatLng(coords: [number, number][]): [number, number][] {
   return coords.map(([lon, lat]) => [lat, lon])
@@ -109,6 +109,3 @@ function RouteLayer({
     </>
   )
 }
-
-// Export for reuse in the legend.
-export { RISK_ORDER }

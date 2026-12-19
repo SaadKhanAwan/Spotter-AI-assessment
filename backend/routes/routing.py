@@ -47,13 +47,15 @@ def geocode(place):
     """Resolve a place name to {'name', 'latitude', 'longitude'}.
 
     Uses Open-Meteo geocoding, then falls back to a small city dictionary,
-    so the demo still works offline.
+    so the demo still works offline. "City, State" is normalised to the city
+    name when matching the dictionary.
     """
     place = (place or "").strip()
-    key = place.lower()
-    if key in KNOWN_CITIES:
-        name, lon, lat = KNOWN_CITIES[key]
-        return {"name": name, "latitude": lat, "longitude": lon}
+    candidates = [place.lower(), place.lower().split(",")[0].strip()]
+    for key in candidates:
+        if key in KNOWN_CITIES:
+            name, lon, lat = KNOWN_CITIES[key]
+            return {"name": name, "latitude": lat, "longitude": lon}
 
     try:
         params = {"name": place, "count": 1, "language": "en", "format": "json"}
