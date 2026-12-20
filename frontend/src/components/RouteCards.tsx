@@ -12,12 +12,11 @@ export default function RouteCards({ routes }: Props) {
         <div
           key={route.id}
           className={`card${route.recommended ? ' recommended' : ''}`}
+          style={{ animationDelay: `${route.id * 90}ms` }}
         >
           <div className="card-header">
             <h3>Route {route.id + 1}</h3>
-            {route.recommended && (
-              <span className="badge">✓ Recommended</span>
-            )}
+            {route.recommended && <span className="badge">✓ Recommended</span>}
           </div>
 
           <div className="card-meta">
@@ -65,6 +64,12 @@ export default function RouteCards({ routes }: Props) {
             ))}
           </div>
 
+          <div className="wx-chips">
+            <span className="wx-chip">💨 {maxWind(route)} mph</span>
+            <span className="wx-chip">🌧 {maxRain(route)} in/hr</span>
+            <span className="wx-chip">🌨 {maxSnow(route)} in/hr</span>
+          </div>
+
           {route.recommended && route.recommendation_reason && (
             <p className="reason">{route.recommendation_reason}</p>
           )}
@@ -72,4 +77,18 @@ export default function RouteCards({ routes }: Props) {
       ))}
     </div>
   )
+}
+
+function maxWind(route: RouteData): number {
+  return Math.round(
+    Math.max(...route.checkpoints.map((c) => c.wind_mph), 0),
+  )
+}
+
+function maxRain(route: RouteData): number {
+  return Number(Math.max(...route.checkpoints.map((c) => c.rain_in), 0).toFixed(2))
+}
+
+function maxSnow(route: RouteData): number {
+  return Number(Math.max(...route.checkpoints.map((c) => c.snow_in), 0).toFixed(2))
 }

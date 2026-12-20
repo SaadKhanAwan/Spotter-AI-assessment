@@ -5,6 +5,7 @@ import TripForm from './components/TripForm'
 import RouteMap from './components/RouteMap'
 import RouteCards from './components/RouteCards'
 import HeatmapPanel from './components/HeatmapPanel'
+import TruckLoader from './components/TruckLoader'
 import { RISK_COLORS, RISK_ORDER, timeZoneLabel } from './risk'
 
 function toLocalInputValue(date: Date): string {
@@ -85,6 +86,12 @@ export default function App() {
         </div>
       )}
 
+      {loading && (
+        <div className="hero">
+          <TruckLoader label="Routing & checking weather along the way…" />
+        </div>
+      )}
+
       {data && (
         <>
           <div className="main">
@@ -129,7 +136,11 @@ export default function App() {
       )}
 
       {!data && !loading && !error && (
-        <p className="hint">Enter a trip and press “Find routes”.</p>
+        <div className="hero">
+          <TruckLoader />
+          <h2>Plan the safest truck route</h2>
+          <p>Enter a trip above and press “Find routes”.</p>
+        </div>
       )}
     </div>
   )

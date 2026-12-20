@@ -1,10 +1,14 @@
 :root {
-  --bg: #f4f6f9;
+  --bg: #eef2f7;
   --card: #ffffff;
   --border: #e3e8ef;
   --text: #0f172a;
   --muted: #64748b;
   --accent: #2563eb;
+  --accent-2: #7c3aed;
+  --radius: 14px;
+  --shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 4px 16px rgba(15, 23, 42, 0.06);
+  --shadow-lg: 0 8px 30px rgba(15, 23, 42, 0.12);
 }
 
 * {
@@ -14,35 +18,58 @@
 body {
   margin: 0;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  background: var(--bg);
+  background: radial-gradient(1200px 600px at 10% -10%, #e0e9ff 0%, var(--bg) 45%),
+    radial-gradient(1000px 500px at 110% 10%, #ede9fe 0%, var(--bg) 40%);
   color: var(--text);
 }
 
 .app {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 20px 16px 48px;
+  padding: 22px 16px 56px;
+}
+
+/* ---------- Header ---------- */
+.header {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(120deg, #0f172a 0%, #1e3a8a 45%, #4c1d95 100%);
+  background-size: 200% 200%;
+  animation: gradientShift 12s ease infinite;
+  color: #fff;
+  border-radius: var(--radius);
+  padding: 26px 28px;
+  margin-bottom: 18px;
+  box-shadow: var(--shadow-lg);
 }
 
 .header h1 {
-  margin: 0 0 4px;
-  font-size: 24px;
+  margin: 0 0 6px;
+  font-size: 26px;
+  letter-spacing: -0.02em;
 }
 
 .header h1 span {
-  color: var(--accent);
+  background: linear-gradient(90deg, #93c5fd, #c4b5fd);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .header p {
-  margin: 0 0 16px;
-  color: var(--muted);
+  margin: 0;
+  color: #cbd5e1;
+  max-width: 620px;
 }
 
+/* ---------- Panels / cards ---------- */
 .panel {
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 16px;
+  border-radius: var(--radius);
+  padding: 18px;
+  box-shadow: var(--shadow);
+  animation: fadeInUp 0.5s ease both;
 }
 
 .trip-form {
@@ -58,39 +85,67 @@ body {
   gap: 6px;
   font-size: 13px;
   font-weight: 600;
+  color: #334155;
 }
 
 .trip-form input {
-  padding: 9px 10px;
+  padding: 10px 12px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 10px;
   font-size: 14px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  background: #f8fafc;
+}
+
+.trip-form input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  background: #fff;
 }
 
 .trip-form button {
-  padding: 10px 18px;
+  padding: 11px 20px;
   border: none;
-  border-radius: 8px;
-  background: var(--accent);
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
   color: #fff;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.trip-form button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.45);
+}
+
+.trip-form button:active:not(:disabled) {
+  transform: translateY(0);
 }
 
 .trip-form button:disabled {
-  opacity: 0.6;
+  opacity: 0.7;
   cursor: wait;
 }
 
+.tz-note {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
 .error {
-  margin: 12px 0;
+  margin: 14px 0;
   padding: 12px 14px;
-  border-radius: 8px;
+  border-radius: 10px;
   background: #fef2f2;
   border: 1px solid #fecaca;
   color: #b91c1c;
+  animation: fadeInUp 0.35s ease both;
 }
 
 .hint {
@@ -99,6 +154,30 @@ body {
   padding: 24px;
 }
 
+.sample-banner {
+  margin: 14px 0;
+  padding: 11px 15px;
+  border-radius: 10px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #92400e;
+  font-size: 13.5px;
+  animation: fadeInUp 0.4s ease both;
+}
+
+/* ---------- Loader / empty state ---------- */
+.hero {
+  text-align: center;
+  padding: 34px 16px 10px;
+  color: var(--muted);
+}
+
+.hero h2 {
+  color: var(--text);
+  margin: 8px 0 4px;
+}
+
+/* ---------- Main grid ---------- */
 .main {
   display: grid;
   grid-template-columns: 1.6fr 1fr;
@@ -110,20 +189,51 @@ body {
 .map-panel {
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius);
   overflow: hidden;
+  box-shadow: var(--shadow);
+  animation: fadeInUp 0.55s ease both;
 }
 
 .map-container {
-  height: 520px;
+  height: 540px;
   width: 100%;
+}
+
+/* Fade routes + markers in when they render (Leaflet SVG paths). */
+.leaflet-overlay-pane svg path {
+  animation: fadeIn 0.7s ease-out both;
+}
+
+.map-wrap {
+  position: relative;
+}
+
+.fit-button {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1000;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition: transform 0.12s ease;
+}
+
+.fit-button:hover {
+  transform: translateY(-1px);
 }
 
 .legend {
   display: flex;
   flex-wrap: wrap;
   gap: 14px;
-  padding: 10px 14px;
+  padding: 11px 14px;
   border-top: 1px solid var(--border);
   font-size: 12px;
   color: var(--muted);
@@ -136,13 +246,15 @@ body {
 }
 
 .legend i,
-.risk-legend i {
+.risk-legend i,
+.heatmap-legend i {
   width: 12px;
   height: 12px;
   border-radius: 3px;
   display: inline-block;
 }
 
+/* ---------- Route cards ---------- */
 .cards {
   display: flex;
   flex-direction: column;
@@ -152,13 +264,21 @@ body {
 .card {
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 14px;
+  border-radius: var(--radius);
+  padding: 15px;
+  box-shadow: var(--shadow);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s;
+  animation: fadeInUp 0.5s ease both;
+}
+
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
 }
 
 .card.recommended {
   border: 2px solid var(--accent);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14), var(--shadow);
 }
 
 .card-header {
@@ -173,18 +293,28 @@ body {
 }
 
 .badge {
-  background: var(--accent);
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
   color: #fff;
   font-size: 12px;
   font-weight: 700;
-  padding: 4px 10px;
+  padding: 4px 11px;
   border-radius: 999px;
+}
+
+.badge::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.5) 50%, transparent 70%);
+  animation: shimmer 2.4s ease infinite;
 }
 
 .card-meta {
   display: flex;
   gap: 18px;
-  margin: 10px 0;
+  margin: 11px 0;
 }
 
 .card-meta .meta-label {
@@ -205,11 +335,16 @@ body {
   background: #eef1f5;
 }
 
+.risk-bar span {
+  animation: growBar 0.8s ease both;
+  transform-origin: left;
+}
+
 .risk-legend {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-top: 8px;
+  margin-top: 9px;
   font-size: 12px;
   color: var(--muted);
 }
@@ -221,18 +356,43 @@ body {
 }
 
 .reason {
-  margin: 10px 0 0;
+  margin: 11px 0 0;
   font-size: 12.5px;
   color: var(--muted);
-  line-height: 1.45;
+  line-height: 1.5;
+  padding-top: 9px;
+  border-top: 1px dashed var(--border);
 }
 
+/* Weather chips on cards */
+.wx-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 9px;
+}
+
+.wx-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  border: 1px solid var(--border);
+  color: #334155;
+}
+
+/* ---------- Heatmap ---------- */
 .heatmap-panel {
   margin-top: 16px;
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius);
   padding: 16px;
+  box-shadow: var(--shadow);
+  animation: fadeInUp 0.6s ease both;
 }
 
 .heatmap-head {
@@ -261,6 +421,7 @@ body {
   border-radius: 8px;
   cursor: pointer;
   font-size: 13px;
+  transition: all 0.15s ease;
 }
 
 .heatmap-tabs button.active {
@@ -273,72 +434,6 @@ body {
   width: 100%;
   height: 200px;
   display: block;
-}
-
-.slider-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 10px;
-  font-size: 13px;
-}
-
-.slider-row input[type='range'] {
-  flex: 1;
-}
-
-.hour-value {
-  font-weight: 700;
-  min-width: 32px;
-}
-
-.reset {
-  border: 1px solid var(--border);
-  background: #fff;
-  border-radius: 8px;
-  padding: 6px 12px;
-  cursor: pointer;
-  font-size: 13px;
-}
-
-.tooltip {
-  font-size: 12.5px;
-  line-height: 1.45;
-}
-
-.tz-note {
-  margin: 10px 0 0;
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.sample-banner {
-  margin: 12px 0;
-  padding: 10px 14px;
-  border-radius: 8px;
-  background: #fffbeb;
-  border: 1px solid #fde68a;
-  color: #92400e;
-  font-size: 13.5px;
-}
-
-.map-wrap {
-  position: relative;
-}
-
-.fit-button {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  z-index: 1000;
-  background: #fff;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 7px 12px;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
 }
 
 .heatmap-caption {
@@ -364,6 +459,7 @@ body {
   line-height: 1.4;
   z-index: 10;
   white-space: nowrap;
+  animation: fadeIn 0.12s ease both;
 }
 
 .heatmap-legend {
@@ -381,13 +477,172 @@ body {
   gap: 5px;
 }
 
-.heatmap-legend i {
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
-  display: inline-block;
+.slider-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+  font-size: 13px;
 }
 
+.slider-row input[type='range'] {
+  flex: 1;
+  accent-color: var(--accent);
+}
+
+.hour-value {
+  font-weight: 700;
+  min-width: 32px;
+}
+
+.reset {
+  border: 1px solid var(--border);
+  background: #fff;
+  border-radius: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+  font-size: 13px;
+  transition: all 0.15s ease;
+}
+
+.reset:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.tooltip {
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+/* ---------- Animated truck loader ---------- */
+.truck-loader {
+  display: inline-block;
+  width: 190px;
+}
+
+.truck-body {
+  animation: drive 1.6s ease-in-out infinite;
+}
+
+.wheel {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spinWheel 0.9s linear infinite;
+}
+
+.road-dash {
+  stroke-dasharray: 8 8;
+  animation: dashMove 0.7s linear infinite;
+}
+
+.cloud {
+  animation: float 4s ease-in-out infinite;
+}
+
+.loader-text {
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+  margin-top: 6px;
+}
+
+/* ---------- Keyframes ---------- */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes gradientShift {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes growBar {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes drive {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+
+@keyframes spinWheel {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes dashMove {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes pulseGlow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(239, 68, 68, 0);
+  }
+}
+
+.pulse {
+  animation: pulseGlow 1.8s ease infinite;
+}
+
+/* ---------- Responsive ---------- */
 @media (max-width: 900px) {
   .trip-form {
     grid-template-columns: 1fr 1fr;
@@ -409,5 +664,20 @@ body {
   }
   .app {
     padding: 12px 10px 40px;
+  }
+  .header {
+    padding: 18px 16px;
+  }
+  .header h1 {
+    font-size: 21px;
+  }
+}
+
+/* Accessibility: respect reduced-motion preference */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
   }
 }

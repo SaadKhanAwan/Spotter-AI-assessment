@@ -9,7 +9,7 @@ import {
 } from 'react-leaflet'
 import L from 'leaflet'
 import type { RouteData } from '../types'
-import { RISK_COLORS, segmentColor, formatEta } from '../risk'
+import { RISK_COLORS, RISK_ORDER, segmentColor, formatEta } from '../risk'
 
 function toLatLng(coords: [number, number][]): [number, number][] {
   return coords.map(([lon, lat]) => [lat, lon])
@@ -92,6 +92,14 @@ function RouteLayer({
 
   return (
     <>
+      {/* Soft glow halo under the recommended route so it stands out. */}
+      {route.recommended && (
+        <Polyline
+          positions={toLatLng(route.geometry)}
+          pathOptions={{ color: '#2563eb', weight: 12, opacity: 0.18 }}
+        />
+      )}
+
       {route.segments.map((seg, i) => (
         <Polyline
           key={i}
@@ -106,24 +114,25 @@ function RouteLayer({
       ))}
 
       {route.checkpoints.map((cp) => {
-        const color =
+        const level =
           previewHour === null
-            ? RISK_COLORS[cp.risk]
-            : RISK_COLORS[
-                route.heatmap.grid[
-                  Math.min(previewHour, route.heatmap.grid.length - 1)
-                ]?.[cp.index] ?? cp.risk
-              ]
+            ? cp.risk
+            : route.heatmap.grid[
+                Math.min(previewHour, route.heatmap.grid.length - 1)
+              ]?.[cp.index] ?? cp.risk
+        const color = RISK_COLORS[level]
+        // Higher-risk checkpoints render larger so they stand out.
+        const radius = 4 + RISK_ORDER.indexOf(level) * 1.3
         return (
           <CircleMarker
             key={cp.index}
             center={[cp.latitude, cp.longitude]}
-            radius={6}
+            radius={radius}
             pathOptions={{
-              color,
-              weight: 2,
+              color: '#ffffff',
+              weight: 1.5,
               fillColor: color,
-              fillOpacity: 0.9,
+              fillOpacity: 0.95,
             }}
           >
             <Tooltip>
