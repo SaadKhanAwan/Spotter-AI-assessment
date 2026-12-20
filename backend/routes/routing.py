@@ -75,7 +75,10 @@ def geocode(place):
     except Exception:
         pass
 
-    raise ValueError(f"Could not geocode: {place}")
+    raise ValueError(
+        f"Couldn't find a location for '{place}'. "
+        "Please check the spelling or try a nearby city."
+    )
 
 
 def _request_routes(origin, destination):

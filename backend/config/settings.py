@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
 import os
+import secrets
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
@@ -41,19 +42,32 @@ _load_dotenv(BASE_DIR / ".env")
 # DEBUG is off unless explicitly enabled (set DJANGO_DEBUG=1 locally).
 DEBUG = os.environ.get("DJANGO_DEBUG", "0") == "1"
 
-# SECURITY WARNING: the secret key must come from the environment. A hard-coded
-# key is only ever used for local development, and only when DEBUG is on.
+# SECURITY WARNING: the secret key must come from the environment in
+# production. In development we generate an ephemeral random key so no secret
+# is ever hard-coded in the repository.
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "")
 if not SECRET_KEY:
     if DEBUG:
-        SECRET_KEY = "django-insecure-local-dev-only-not-for-production"
+        SECRET_KEY = secrets.token_urlsafe(50)
     else:
         raise ImproperlyConfigured(
             "DJANGO_SECRET_KEY environment variable must be set"
         )
 
-# Hosts allowed to reach this server. '*' allows any host (fine for the demo).
-ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "*").split(",")
+# Hosts allowed to reach this server. In development we allow localhost; in
+# production we read DJANGO_ALLOWED_HOSTS (or Render's auto-set hostname) and
+# fail closed rather than defaulting to a wildcard.
+ALLOWED_HOSTS = [
+    h.strip()
+    for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "").split(",")
+    if h.strip()
+]
+if not ALLOWED_HOSTS:
+    if DEBUG:
+        ALLOWED_HOSTS = ["localhost", "127.0.0.1", "::1"]
+    else:
+        ALLOWED_HOSTS = [os.environ.get("RENDER_EXTERNAL_HOSTNAME", "")]
+ALLOWED_HOSTS = [h for h in ALLOWED_HOSTS if h]
 
 
 # Application definition

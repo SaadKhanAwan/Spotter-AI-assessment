@@ -93,7 +93,7 @@ export default function App() {
       )}
 
       {data && (
-        <>
+        <div className={loading ? 'dimmed' : ''}>
           <div className="main">
             <div className="map-panel">
               <RouteMap routes={data.routes} previewHour={previewHour} />
@@ -106,7 +106,7 @@ export default function App() {
                 ))}
               </div>
             </div>
-            <RouteCards routes={data.routes} />
+            <RouteCards routes={data.routes} departureUtc={data.departure_utc} />
           </div>
 
           {heatmapRoute && (
@@ -132,7 +132,7 @@ export default function App() {
               />
             </section>
           )}
-        </>
+        </div>
       )}
 
       {!data && !loading && !error && (

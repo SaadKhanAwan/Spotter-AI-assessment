@@ -12,6 +12,7 @@ Django REST API that computes weather-aware truck routes and risk levels.
 
 ```bash
 cd backend
+cp .env.example .env                    # sets DJANGO_DEBUG=1 for local dev
 uv venv .venv --python 3.12
 uv pip install --python .venv/bin/python -r requirements.txt
 .venv/bin/python manage.py migrate
@@ -26,11 +27,12 @@ uv pip install --python .venv/bin/python -r requirements.txt
 
 ## Apps
 
-| App      | Purpose                                            |
-|----------|----------------------------------------------------|
-| `risk`   | Pure risk engine (wind/load + rain/snow → level)   |
-| `routes` | *(planned)* OSRM routing + checkpoint placement    |
-| `weather`| *(planned)* Open-Meteo forecast + fallback cache   |
+| App      | Purpose                                             |
+|----------|-----------------------------------------------------|
+| `risk`   | Pure risk engine (wind/load + rain/snow → level)    |
+| `routes` | Geocoding, OSRM routing, checkpoint placement, ranking |
+| `weather`| Open-Meteo forecast + caching + sample fallback     |
+| `trip`   | `POST /api/trip/` orchestration endpoint            |
 
 ## Risk rules
 

@@ -61,3 +61,16 @@ export function formatEta(iso: string): string {
     timeZoneName: 'short',
   })
 }
+
+export function formatArrival(
+  departureUtc: string,
+  durationSeconds: number,
+): string {
+  const d = new Date(new Date(departureUtc).getTime() + durationSeconds * 1000)
+  return d.toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+}

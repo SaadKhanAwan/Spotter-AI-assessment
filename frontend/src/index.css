@@ -165,6 +165,13 @@ body {
   animation: fadeInUp 0.4s ease both;
 }
 
+.dimmed {
+  opacity: 0.45;
+  filter: saturate(0.5);
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
 /* ---------- Loader / empty state ---------- */
 .hero {
   text-align: center;

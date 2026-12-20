@@ -13,6 +13,16 @@ Built as a take-home assessment: **React (frontend) + Django REST API
 
 ---
 
+## Screenshots
+
+> Drop screenshots into a `screenshots/` folder (or drag into the GitHub
+> issue editor) and reference them like this:
+
+![Route map with risk-colored routes](screenshots/map.png)
+![Risk heatmap and 0–48h slider](screenshots/heatmap.png)
+
+---
+
 ## What it does
 
 1. **Input** — origin, destination, departure date/time, and load weight (lb).
@@ -102,6 +112,15 @@ checkpoint's overall risk is the **worst** of its wind, rain, and snow hazards.
 (0 = Low, 1 = Moderate, 2 = High, 3 = Severe, 4 = No Travel): the sum of each
 segment's miles × its severity, divided by total miles. `0.19` ≈ "almost
 entirely Low risk".
+
+### Assumptions
+
+- **ETAs use OSRM's routing duration**, which assumes passenger-car speeds. A
+  loaded truck would be somewhat slower — this is a deliberate simplification
+  (the scoring rules are weather-based, not speed-based).
+- Route distances/times can vary between route options because the three
+  options are genuinely different roads (OSRM `alternatives` + detour
+  waypoints).
 
 ---
 

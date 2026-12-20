@@ -14,8 +14,6 @@ services:
     envVars:
       - key: DJANGO_DEBUG
         value: "0"
-      - key: DJANGO_ALLOWED_HOSTS
-        value: "*"
       - key: DJANGO_SECRET_KEY
         generateValue: true
       - key: CORS_ALLOW_ALL_ORIGINS

@@ -1,11 +1,12 @@
 import type { RouteData } from '../types'
-import { RISK_COLORS, RISK_ORDER, formatHours } from '../risk'
+import { RISK_COLORS, RISK_ORDER, formatArrival, formatHours } from '../risk'
 
 interface Props {
   routes: RouteData[]
+  departureUtc: string
 }
 
-export default function RouteCards({ routes }: Props) {
+export default function RouteCards({ routes, departureUtc }: Props) {
   return (
     <div className="cards">
       {routes.map((route) => (
@@ -21,6 +22,12 @@ export default function RouteCards({ routes }: Props) {
 
           <div className="card-meta">
             <div>
+              <span className="meta-label">Arrives</span>
+              <span className="meta-value">
+                {formatArrival(departureUtc, route.duration_seconds)}
+              </span>
+            </div>
+            <div>
               <span className="meta-label">Distance</span>
               <span className="meta-value">{route.distance_miles} mi</span>
             </div>
@@ -31,7 +38,7 @@ export default function RouteCards({ routes }: Props) {
               </span>
             </div>
             <div>
-              <span className="meta-label">Avg risk</span>
+              <span className="meta-label">Avg risk (0–4)</span>
               <span className="meta-value">{route.avg_risk.toFixed(2)}</span>
             </div>
           </div>
