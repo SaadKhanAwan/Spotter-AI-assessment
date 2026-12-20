@@ -396,3 +396,18 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+@media (max-width: 480px) {
+  .trip-form {
+    grid-template-columns: 1fr;
+  }
+  .map-container {
+    height: 380px;
+  }
+  .heatmap-canvas {
+    height: 160px;
+  }
+  .app {
+    padding: 12px 10px 40px;
+  }
+}
