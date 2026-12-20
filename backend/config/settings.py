@@ -138,11 +138,12 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 
 # CORS — allow the React frontend (Vercel/Netlify) to call this API.
-# Set CORS_ALLOWED_ORIGINS to a comma-separated list of your deployed
-# frontend origins. In local dev (DEBUG, no env) we allow all origins.
+# In development we allow all origins. In production, either set
+# CORS_ALLOWED_ORIGINS to a comma-separated list of your frontend origin(s),
+# or set CORS_ALLOW_ALL_ORIGINS=1 for a simple public demo.
+CORS_ALLOW_ALL_ORIGINS = DEBUG or os.environ.get('CORS_ALLOW_ALL_ORIGINS') == '1'
 CORS_ALLOWED_ORIGINS = [
     o.strip()
     for o in os.environ.get('CORS_ALLOWED_ORIGINS', '').split(',')
     if o.strip()
 ]
-CORS_ALLOW_ALL_ORIGINS = DEBUG and not CORS_ALLOWED_ORIGINS
