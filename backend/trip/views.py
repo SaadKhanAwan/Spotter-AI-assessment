@@ -13,6 +13,40 @@ from weather import openmeteo
 
 MILES_PER_METER = routing.MILES_PER_METER
 
+# Cap on weather API calls per route. Checkpoints are grouped to their nearest
+# "anchor" location, so a long route with many checkpoints does not trigger a
+# weather request for every single one.
+MAX_WEATHER_POINTS_PER_ROUTE = 12
+FORECAST_WORKERS = 12
+
+
+def _weather_anchor_indices(num_checkpoints):
+    """Indices of checkpoints to actually fetch weather for (evenly spaced)."""
+    if num_checkpoints <= MAX_WEATHER_POINTS_PER_ROUTE:
+        return list(range(num_checkpoints))
+    step = (num_checkpoints - 1) / (MAX_WEATHER_POINTS_PER_ROUTE - 1)
+    indices = {0, num_checkpoints - 1}
+    for i in range(1, MAX_WEATHER_POINTS_PER_ROUTE - 1):
+        indices.add(round(i * step))
+    return sorted(indices)
+
+
+def _nearest_anchor(anchors, index):
+    """The closest anchor index to a checkpoint (checkpoints are evenly
+    spaced by distance, so nearest by index ~ nearest by distance)."""
+    return min(anchors, key=lambda a: abs(a - index))
+
+
+def _forecast_days(departure, max_duration_seconds):
+    """Days of forecast needed to cover the trip (now → departure → arrival)
+    and the 0–48h heatmap slider."""
+    now = datetime.now(timezone.utc)
+    trip_hours = ((departure - now).total_seconds()
+                  + max_duration_seconds) / 3600
+    horizon_hours = max(openmeteo.HEATMAP_HOURS, trip_hours)
+    days = int(horizon_hours // 24) + 2
+    return max(2, min(days, openmeteo.FORECAST_DAYS))
+
 
 def _parse_departure(value):
     """Parse an ISO-8601 departure string into an aware UTC datetime."""
@@ -31,19 +65,15 @@ def _parse_departure(value):
     return parsed.astimezone(timezone.utc)
 
 
-def _gather_forecasts(routes_checkpoints):
-    """Fetch (and cache) forecasts for every distinct checkpoint location,
-    in parallel, so N routes do not make Nx redundant API calls."""
-    points = {}
-    for cps in routes_checkpoints:
-        for cp in cps:
-            key = (round(cp["latitude"], 2), round(cp["longitude"], 2))
-            points.setdefault(key, (cp["latitude"], cp["longitude"]))
+def _gather_forecasts(points, forecast_days):
+    """Fetch (and cache) forecasts for distinct locations in parallel.
 
+    `points` maps a coord key -> (latitude, longitude).
+    """
     results = {}
-    with ThreadPoolExecutor(max_workers=8) as pool:
+    with ThreadPoolExecutor(max_workers=FORECAST_WORKERS) as pool:
         futures = {
-            key: pool.submit(openmeteo.get_forecast, lat, lon)
+            key: pool.submit(openmeteo.get_forecast, lat, lon, forecast_days)
             for key, (lat, lon) in points.items()
         }
         for key, future in futures.items():
@@ -51,14 +81,12 @@ def _gather_forecasts(routes_checkpoints):
     return results
 
 
-def _heatmap_grid(checkpoints, forecasts, load_lbs):
+def _heatmap_grid(anchor_keys, forecasts, load_lbs):
     """Build a [hour][checkpoint] grid of risk levels for the 0–48h slider."""
-    hours = []
     grid = []
     for h in range(openmeteo.HEATMAP_HOURS):
         row = []
-        for cp in checkpoints:
-            key = (round(cp["latitude"], 2), round(cp["longitude"], 2))
+        for key in anchor_keys:
             series = forecasts[key]
             entry = series[h] if h < len(series) else {"wind_mph": 0.0,
                                                        "rain_in": 0.0,
@@ -66,24 +94,20 @@ def _heatmap_grid(checkpoints, forecasts, load_lbs):
             row.append(risk_level(entry["wind_mph"], load_lbs,
                                   entry["rain_in"], entry["snow_in"]))
         grid.append(row)
-    # Use the first checkpoint's series for the shared hour axis.
-    first_key = (round(checkpoints[0]["latitude"], 2),
-                 round(checkpoints[0]["longitude"], 2))
-    hours = [e["time"] for e in forecasts[first_key][:openmeteo.HEATMAP_HOURS]]
+    hours = [e["time"]
+             for e in forecasts[anchor_keys[0]][:openmeteo.HEATMAP_HOURS]]
     return {"hours": hours, "grid": grid}
 
 
-def _build_route(index, raw_route, departure, load_lbs, forecasts):
+def _build_route(index, raw_route, load_lbs, forecasts, anchor_keys, cps):
     geometry = raw_route["geometry"]
     total_m = raw_route["distance_meters"]
     duration_s = raw_route["duration_seconds"]
 
-    cps = checkpoints.place_checkpoints(geometry, departure, duration_s)
-
-    # Attach weather + ETA risk to each checkpoint.
-    for cp in cps:
-        key = (round(cp["latitude"], 2), round(cp["longitude"], 2))
-        series = forecasts[key]
+    # Attach weather + ETA risk to each checkpoint (weather comes from the
+    # checkpoint's nearest sampled anchor location).
+    for i, cp in enumerate(cps):
+        series = forecasts[anchor_keys[i]]
         wx = openmeteo.weather_at(series, cp["eta_utc"])
         cp["wind_mph"] = wx["wind_mph"]
         cp["rain_in"] = wx["rain_in"]
@@ -97,7 +121,7 @@ def _build_route(index, raw_route, departure, load_lbs, forecasts):
         seg["risk"] = max((a["risk"], b["risk"]), key=lambda r: SEVERITY[r])
 
     metrics = recommend.route_metrics(segments, duration_s)
-    heatmap = _heatmap_grid(cps, forecasts, load_lbs)
+    heatmap = _heatmap_grid(anchor_keys, forecasts, load_lbs)
 
     return {
         "id": index,
@@ -183,17 +207,33 @@ def trip(request):
 
     raw_routes = routing.get_routes(origin, destination, want=3)
 
-    # Place checkpoints first so we can batch the weather fetch.
+    # Place checkpoints, then choose a coarser set of "anchor" locations to
+    # fetch weather for (one API call per anchor, not per checkpoint).
     placed = []
+    anchor_keys_per_route = []
+    anchor_points = {}
     for raw in raw_routes:
         cps = checkpoints.place_checkpoints(
             raw["geometry"], departure, raw["duration_seconds"])
         placed.append(cps)
 
-    forecasts = _gather_forecasts(placed)
+        anchors = _weather_anchor_indices(len(cps))
+        keys = []
+        for i, cp in enumerate(cps):
+            anchor = cps[_nearest_anchor(anchors, i)]
+            key = (round(anchor["latitude"], 2), round(anchor["longitude"], 2))
+            keys.append(key)
+            anchor_points.setdefault(
+                key, (anchor["latitude"], anchor["longitude"]))
+        anchor_keys_per_route.append(keys)
+
+    max_duration = max((r["duration_seconds"] for r in raw_routes), default=0)
+    forecast_days = _forecast_days(departure, max_duration)
+    forecasts = _gather_forecasts(anchor_points, forecast_days)
 
     routes = [
-        _build_route(i, raw, departure, load_lbs, forecasts)
+        _build_route(i, raw, load_lbs, forecasts,
+                     anchor_keys_per_route[i], placed[i])
         for i, raw in enumerate(raw_routes)
     ]
 

@@ -28,34 +28,37 @@ _CACHE = {}
 _CACHE_TTL_SECONDS = 300  # 5 minutes
 
 
-def get_forecast(latitude, longitude):
-    """Return the full hourly forecast series at (lat, lon).
+def get_forecast(latitude, longitude, forecast_days=FORECAST_DAYS):
+    """Return the hourly forecast series at (lat, lon).
 
-    Each entry: {'time': 'YYYY-MM-DDTHH:MM' (UTC), 'wind_mph': float,
-                 'rain_in': float, 'snow_in': float}
+    `forecast_days` (1–16) controls how far out the forecast reaches; the
+    caller passes only what the trip actually needs so responses stay small
+    and fast. Each entry: {'time': 'YYYY-MM-DDTHH:MM' (UTC), 'wind_mph':
+    float, 'rain_in': float, 'snow_in': float}.
     """
-    key = (round(latitude, 2), round(longitude, 2))
+    forecast_days = max(1, min(int(forecast_days), FORECAST_DAYS))
+    key = (round(latitude, 2), round(longitude, 2), forecast_days)
     now = _time.time()
     cached = _CACHE.get(key)
     if cached and now - cached[0] < _CACHE_TTL_SECONDS:
         return cached[1]
 
     try:
-        data = _fetch(latitude, longitude)
+        data = _fetch(latitude, longitude, forecast_days)
         _CACHE[key] = (now, data)
         return data
     except Exception:
         return sample_forecast(latitude, longitude)
 
 
-def _fetch(latitude, longitude):
+def _fetch(latitude, longitude, forecast_days):
     params = {
         "latitude": latitude,
         "longitude": longitude,
         "hourly": "windspeed_10m,rain,snowfall",
         "wind_speed_unit": "mph",
         "timezone": "UTC",
-        "forecast_days": FORECAST_DAYS,
+        "forecast_days": forecast_days,
     }
     resp = requests.get(FORECAST_URL, params=params, timeout=15)
     resp.raise_for_status()
