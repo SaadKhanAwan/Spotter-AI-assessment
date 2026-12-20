@@ -5,7 +5,7 @@ import TripForm from './components/TripForm'
 import RouteMap from './components/RouteMap'
 import RouteCards from './components/RouteCards'
 import HeatmapPanel from './components/HeatmapPanel'
-import { RISK_COLORS, RISK_ORDER } from './risk'
+import { RISK_COLORS, RISK_ORDER, timeZoneLabel } from './risk'
 
 function toLocalInputValue(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0')
@@ -43,6 +43,7 @@ export default function App() {
       setHeatmapRouteId(result.recommended_route_index)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Something went wrong')
+      setData(null) // clear stale results so they don't sit under the error
     } finally {
       setLoading(false)
     }
@@ -69,9 +70,20 @@ export default function App() {
           loading={loading}
           onSubmit={handleSubmit}
         />
+        <p className="tz-note">
+          Times shown in your local timezone ({timeZoneLabel()}); ETA is
+          departure time + driving time.
+        </p>
       </section>
 
       {error && <div className="error">{error}</div>}
+
+      {data?.used_sample_data && (
+        <div className="sample-banner">
+          ⚠️ Live routing/weather APIs were unreachable, so this result uses
+          deterministic <strong>sample data</strong>.
+        </div>
+      )}
 
       {data && (
         <>

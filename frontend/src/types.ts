@@ -67,5 +67,6 @@ export interface TripResponse {
   load_weight_lbs: number
   recommended_route_index: number
   recommendation_reason: string
+  used_sample_data?: boolean
   routes: RouteData[]
 }

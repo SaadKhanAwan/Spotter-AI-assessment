@@ -29,26 +29,29 @@ _CACHE_TTL_SECONDS = 300  # 5 minutes
 
 
 def get_forecast(latitude, longitude, forecast_days=FORECAST_DAYS):
-    """Return the hourly forecast series at (lat, lon).
+    """Return (series, is_sample) for the forecast at (lat, lon).
 
     `forecast_days` (1–16) controls how far out the forecast reaches; the
     caller passes only what the trip actually needs so responses stay small
     and fast. Each entry: {'time': 'YYYY-MM-DDTHH:MM' (UTC), 'wind_mph':
-    float, 'rain_in': float, 'snow_in': float}.
+    float, 'rain_in': float, 'snow_in': float}. `is_sample` is True when the
+    deterministic sample fallback was used (API unreachable).
     """
     forecast_days = max(1, min(int(forecast_days), FORECAST_DAYS))
     key = (round(latitude, 2), round(longitude, 2), forecast_days)
     now = _time.time()
     cached = _CACHE.get(key)
     if cached and now - cached[0] < _CACHE_TTL_SECONDS:
-        return cached[1]
+        return cached[1], cached[2]
 
     try:
         data = _fetch(latitude, longitude, forecast_days)
-        _CACHE[key] = (now, data)
-        return data
+        _CACHE[key] = (now, data, False)
+        return data, False
     except Exception:
-        return sample_forecast(latitude, longitude)
+        sample = sample_forecast(latitude, longitude)
+        _CACHE[key] = (now, sample, True)
+        return sample, True
 
 
 def _fetch(latitude, longitude, forecast_days):

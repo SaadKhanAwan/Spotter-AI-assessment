@@ -44,6 +44,13 @@ export function formatHours(seconds: number): string {
   return `${h}h ${m}m`
 }
 
+export function timeZoneLabel(): string {
+  const parts = new Date()
+    .toLocaleTimeString('en-us', { timeZoneName: 'short' })
+    .split(' ')
+  return parts[parts.length - 1] ?? 'local'
+}
+
 export function formatEta(iso: string): string {
   const d = new Date(iso)
   return d.toLocaleString(undefined, {
@@ -51,5 +58,6 @@ export function formatEta(iso: string): string {
     day: 'numeric',
     hour: 'numeric',
     minute: '2-digit',
+    timeZoneName: 'short',
   })
 }

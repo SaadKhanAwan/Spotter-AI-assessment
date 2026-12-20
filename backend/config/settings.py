@@ -13,25 +13,47 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 import os
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
+def _load_dotenv(path):
+    """Tiny .env loader (no external dependency). Values never override an
+    already-set environment variable."""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            for line in fh:
+                line = line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                key, _, value = line.partition("=")
+                os.environ.setdefault(key.strip(), value.strip().strip("\"'"))
+    except FileNotFoundError:
+        pass
 
-# SECURITY WARNING: keep the secret key used in production secret!
-# Read from the environment (set on Render); fall back to a dev-only key.
-SECRET_KEY = os.environ.get(
-    'DJANGO_SECRET_KEY',
-    'django-insecure-k)8r+%84ztp(g7sbaq#-c0z2!fj6t265!+b!kaz)8bs7#&m6p7',
-)
+
+_load_dotenv(BASE_DIR / ".env")
+
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.environ.get('DJANGO_DEBUG', '1') == '1'
+# DEBUG is off unless explicitly enabled (set DJANGO_DEBUG=1 locally).
+DEBUG = os.environ.get("DJANGO_DEBUG", "0") == "1"
+
+# SECURITY WARNING: the secret key must come from the environment. A hard-coded
+# key is only ever used for local development, and only when DEBUG is on.
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "")
+if not SECRET_KEY:
+    if DEBUG:
+        SECRET_KEY = "django-insecure-local-dev-only-not-for-production"
+    else:
+        raise ImproperlyConfigured(
+            "DJANGO_SECRET_KEY environment variable must be set"
+        )
 
 # Hosts allowed to reach this server. '*' allows any host (fine for the demo).
-ALLOWED_HOSTS = os.environ.get('DJANGO_ALLOWED_HOSTS', '*').split(',')
+ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "*").split(",")
 
 
 # Application definition

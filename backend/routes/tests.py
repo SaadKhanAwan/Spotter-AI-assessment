@@ -59,6 +59,18 @@ class CheckpointPlacementTests(SimpleTestCase):
         for a, b in zip(cps, cps[1:]):
             self.assertGreaterEqual(b["eta_utc"], a["eta_utc"])
 
+    def test_uses_authoritative_total_distance(self):
+        # The routing engine's distance may differ from the geometry length
+        # (a simplified polyline is shorter). Checkpoints must span the
+        # authoritative total so segment miles add up to the real distance.
+        cps = place_checkpoints(self.geometry, self.departure, 7200,
+                                total_meters=200_000)
+        self.assertEqual(cps[0]["distance_meters"], 0.0)
+        self.assertEqual(cps[-1]["distance_meters"], 200_000)
+        self.assertEqual(cps[-1]["eta_utc"],
+                         self.departure + timedelta(seconds=7200))
+        self.assertTrue(all(c["distance_meters"] <= 200_000 for c in cps))
+
 
 class RecommendationTests(SimpleTestCase):
     def test_prefers_fewest_severe_miles(self):

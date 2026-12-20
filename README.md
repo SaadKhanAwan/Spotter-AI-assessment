@@ -8,6 +8,9 @@ Built as a take-home assessment: **React (frontend) + Django REST API
 
 ![stack](https://img.shields.io/badge/React-18-blue) ![django](https://img.shields.io/badge/Django-5.2-0c4b33) ![python](https://img.shields.io/badge/Python-3.12-3776ab)
 
+**🔗 Live demo:** https://spotter-ai-routing.netlify.app
+**📼 Video walkthrough:** *(add your Loom link here)*
+
 ---
 
 ## What it does
@@ -78,17 +81,27 @@ liveness check for deployment.
 ## Risk rules
 
 See [`backend/risk/engine.py`](backend/risk/engine.py) for the fully
-documented rules. The **scored** wind/load rules:
+documented rules. The **scored** wind/load rules (plus sensible extensions so
+every wind band has a level):
 
 | Wind | Load | Risk |
 |------|------|------|
 | ≥ 55 mph | any | **No Travel** |
 | 45–54 mph | > 30,000 lb | **No Travel** |
+| 45–54 mph | ≤ 30,000 lb | **Severe** |
 | 35–44 mph | > 40,000 lb | **Severe** |
+| 35–44 mph | ≤ 40,000 lb | **High** |
+| 25–34 mph | any | **Moderate** |
+| < 25 mph | any | **Low** |
 
-Plus sensible rain/snow thresholds (heavy rain → Severe, heavy snow → No
-Travel, etc.). A checkpoint's overall risk is the **worst** of its wind,
-rain, and snow hazards.
+Sensible rain/snow thresholds: heavy rain (≥ 0.50 in/hr) → **Severe**, heavy
+snow (≥ 0.50 in/hr) → **No Travel**, moderate snow → **Severe**, etc. A
+checkpoint's overall risk is the **worst** of its wind, rain, and snow hazards.
+
+**Average risk** is a distance-weighted score on a 0–4 scale
+(0 = Low, 1 = Moderate, 2 = High, 3 = Severe, 4 = No Travel): the sum of each
+segment's miles × its severity, divided by total miles. `0.19` ≈ "almost
+entirely Low risk".
 
 ---
 
@@ -98,6 +111,7 @@ rain, and snow hazards.
 
 ```bash
 cd backend
+cp .env.example .env                    # sets DJANGO_DEBUG=1 for local dev
 uv venv .venv --python 3.12            # or: python3.12 -m venv .venv
 uv pip install --python .venv/bin/python -r requirements.txt
 .venv/bin/python manage.py migrate
@@ -129,15 +143,22 @@ spacing/placement, and recommendation ranking.
 
 ## Deployment
 
+Live as of this commit:
+
+| Service | URL |
+|---------|-----|
+| Frontend | https://spotter-ai-routing.netlify.app |
+| Backend | https://spotter-backend-kzp3.onrender.com |
+
 - **Backend** → [Render](https://render.com) (free tier). A
-  [`render.yaml`](render.yaml) blueprint is included; or create a **Web
+  [`render.yaml`](render.yaml) blueprint is included (or create a **Web
   Service** with build `pip install -r requirements.txt` and start
-  `gunicorn config.wsgi:application --bind 0.0.0.0:$PORT`. Set
-  `DJANGO_DEBUG=0`, a `DJANGO_SECRET_KEY`, and `CORS_ALLOWED_ORIGINS` to your
-  frontend URL.
-- **Frontend** → [Vercel](https://vercel.com) (or Netlify). Build command
-  `npm run build`, output directory `dist`. Set `VITE_API_BASE_URL` to your
-  deployed backend origin.
+  `gunicorn config.wsgi:application --bind 0.0.0.0:$PORT`). Set
+  `DJANGO_DEBUG=0`, a `DJANGO_SECRET_KEY`, and `CORS_ALLOW_ALL_ORIGINS=1`.
+  Pushes to `main` auto-redeploy via the blueprint.
+- **Frontend** → [Netlify](https://netlify.com). Build command `npm run
+  build`, output directory `dist`, and set `VITE_API_BASE_URL` to the backend
+  origin. (Vercel works too — see `frontend/vercel.json`.)
 
 > **Tip:** deploy early and smoke-test `GET /api/health/` from the browser —
 > don't wait until the last day.
@@ -148,7 +169,8 @@ spacing/placement, and recommendation ranking.
 
 If OSRM or Open-Meteo is unreachable, the backend returns deterministic
 sample routes and sample weather (spanning all five risk levels), so the demo
-**never shows an empty screen**.
+**never shows an empty screen**. The API flags this with `used_sample_data`,
+and the UI shows a "sample data" banner so it's never mistaken for live data.
 
 ---
 

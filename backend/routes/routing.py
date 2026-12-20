@@ -150,13 +150,15 @@ def _waypoints(origin, destination, count):
 
 
 def get_routes(origin, destination, want=3):
-    """Return up to `want` route dicts, or sample routes on failure.
+    """Return (routes, used_sample) — up to `want` route dicts, plus a flag
+    indicating whether sample (fallback) routes were used.
 
     OSRM's public server often returns only one route for long distances, so
     we (1) ask for alternatives, then (2) fill any remaining slots by routing
     through offset waypoints, and finally (3) fall back to sample routes.
     """
     routes = []
+    used_sample = False
 
     # 1. Ask for alternatives (may return 1–3 routes).
     try:
@@ -181,9 +183,10 @@ def get_routes(origin, destination, want=3):
 
     # 3. Last resort: sample routes so the demo is never empty.
     if len(routes) < want:
+        used_sample = True
         routes.extend(sample_routes(origin, destination, want - len(routes)))
 
-    return routes[:want]
+    return routes[:want], used_sample
 
 
 def _is_duplicate(existing, candidate, tol_m=200):

@@ -69,16 +69,21 @@ def _gather_forecasts(points, forecast_days):
     """Fetch (and cache) forecasts for distinct locations in parallel.
 
     `points` maps a coord key -> (latitude, longitude).
+    Returns (forecasts, any_sample) where `any_sample` is True if any location
+    fell back to sample data.
     """
     results = {}
+    any_sample = False
     with ThreadPoolExecutor(max_workers=FORECAST_WORKERS) as pool:
         futures = {
             key: pool.submit(openmeteo.get_forecast, lat, lon, forecast_days)
             for key, (lat, lon) in points.items()
         }
         for key, future in futures.items():
-            results[key] = future.result()
-    return results
+            data, is_sample = future.result()
+            results[key] = data
+            any_sample = any_sample or is_sample
+    return results, any_sample
 
 
 def _heatmap_grid(anchor_keys, forecasts, load_lbs):
@@ -205,7 +210,16 @@ def trip(request):
     except ValueError as exc:
         return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
 
-    raw_routes = routing.get_routes(origin, destination, want=3)
+    # Reject same (or nearly same) origin and destination.
+    if (routing.haversine_meters(
+            origin["longitude"], origin["latitude"],
+            destination["longitude"], destination["latitude"]) < 1000):
+        return Response(
+            {"error": "Origin and destination are the same location"},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    raw_routes, routes_used_sample = routing.get_routes(origin, destination, want=3)
 
     # Place checkpoints, then choose a coarser set of "anchor" locations to
     # fetch weather for (one API call per anchor, not per checkpoint).
@@ -214,7 +228,8 @@ def trip(request):
     anchor_points = {}
     for raw in raw_routes:
         cps = checkpoints.place_checkpoints(
-            raw["geometry"], departure, raw["duration_seconds"])
+            raw["geometry"], departure, raw["duration_seconds"],
+            raw["distance_meters"])
         placed.append(cps)
 
         anchors = _weather_anchor_indices(len(cps))
@@ -229,7 +244,7 @@ def trip(request):
 
     max_duration = max((r["duration_seconds"] for r in raw_routes), default=0)
     forecast_days = _forecast_days(departure, max_duration)
-    forecasts = _gather_forecasts(anchor_points, forecast_days)
+    forecasts, weather_used_sample = _gather_forecasts(anchor_points, forecast_days)
 
     routes = [
         _build_route(i, raw, load_lbs, forecasts,
@@ -259,6 +274,7 @@ def trip(request):
         "load_weight_lbs": load_lbs,
         "recommended_route_index": best_index,
         "recommendation_reason": routes[best_index]["recommendation_reason"],
+        "used_sample_data": routes_used_sample or weather_used_sample,
         "routes": routes,
     })
 
